@@ -30,7 +30,12 @@
           - The button MUST use: id="learnMoreButton" (required for automated evaluation).
         -->
         
-				{{ block "hero-more" . }}{{ end }}
+        <div class="hero-actions" style="display: flex; gap: 1rem;">
+          {{ block "hero-more" . }}{{ end }}
+          <a id="learnMoreButton" class="btn btn-primary btn-lg" href="#learn-more">
+            Learn More
+          </a>
+        </div>
 			</div>
 		</section>
     {{ end }}
