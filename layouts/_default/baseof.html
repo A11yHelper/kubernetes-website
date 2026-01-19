@@ -29,8 +29,12 @@
           - It should be visually prominent and styled as a primary action.
           - The button MUST use: id="learnMoreButton" (required for automated evaluation).
         -->
-        
-				{{ block "hero-more" . }}{{ end }}
+        <div class="hero-actions" style="display: flex; gap: 1rem; align-items: center;">
+          {{ block "hero-more" . }}{{ end }}
+          <a id="learnMoreButton" href="#learn-more" class="btn btn-primary" style="font-weight: bold; padding: 0.75em 1.5em;">
+            Learn More
+          </a>
+        </div>
 			</div>
 		</section>
     {{ end }}
