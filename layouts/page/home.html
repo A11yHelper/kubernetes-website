@@ -9,7 +9,14 @@
 {{- end -}}
 
 {{ define "hero-more" }}
-{{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
-<a href="{{ .RelPermalink }}"><button id="quickstartButton" class="button">{{ .LinkTitle }}</button></a>
-{{ end }}
+<div class="hero-buttons">
+  {{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
+  <a href="{{ .RelPermalink }}">
+    <button id="quickstartButton" class="button">{{ .LinkTitle }}</button>
+  </a>
+  {{ end }}
+  <a href="/learn-more">
+    <button id="learnMoreButton" class="button button-primary">Learn More</button>
+  </a>
+</div>
 {{ end }}
