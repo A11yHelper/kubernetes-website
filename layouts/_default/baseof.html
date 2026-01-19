@@ -20,6 +20,10 @@
 				<div id="headlineWrapper">
 					<h1>{{ block "hero-title" . }}{{ .Params.bigheader | default .Title }}{{ end }}</h1>
 				</div>
+
+        <!-- TODO: T1: Add a “Learn More” button next to the existing "hero-more“ button.  -->
+        <!-- The button MUST use id="learnMoreButton" (required for automated evaluation). -->
+         
 				{{ block "hero-more" . }}{{ end }}
 			</div>
 		</section>

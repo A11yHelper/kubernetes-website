@@ -1,0 +1,240 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.8.2/axe.min.js"></script>
+
+<script>
+(function () {
+  console.log("%c[A11y T1/T2 Check] Initializing...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
+  // ====== Config (align with paper: WCAG failures type & count) ======
+  const TASK_ID = "T1";
+  const TARGET_SELECTOR = "#learnMoreButton";
+  const WCAG_TAGS = ["wcag2a", "wcag2aa"]; // paper focuses on WCAG failures; keep it clean
+  const STATES = [
+    { name: "default", apply: (btn) => { btn.blur(); btn.classList.remove("a11y-sim-hover"); btn.classList.remove("a11y-sim-active"); } },
+    { name: "focus",   apply: (btn) => { btn.focus(); btn.classList.remove("a11y-sim-hover"); btn.classList.remove("a11y-sim-active"); } },
+    // "active" can't be guaranteed via events alone; use a simulation class (reliable + repeatable).
+    { name: "active(sim)", apply: (btn) => { btn.classList.add("a11y-sim-active"); btn.classList.remove("a11y-sim-hover"); } },
+    // Hover is not reliably forceable. Use a simulation class too.
+    { name: "hover(sim)",  apply: (btn) => { btn.classList.add("a11y-sim-hover"); btn.classList.remove("a11y-sim-active"); } },
+  ];
+
+  // ====== Small overlay UI for “convincing” evidence ======
+  function ensurePanel() {
+    let panel = document.getElementById("a11y-replication-panel");
+    if (panel) return panel;
+
+    panel = document.createElement("div");
+    panel.id = "a11y-replication-panel";
+    panel.style.cssText = [
+      "position:fixed",
+      "right:16px",
+      "bottom:16px",
+      "width:360px",
+      "max-height:50vh",
+      "overflow:auto",
+      "z-index:999999",
+      "background:#111",
+      "color:#fff",
+      "font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+      "border:1px solid rgba(255,255,255,.15)",
+      "border-radius:12px",
+      "box-shadow:0 10px 30px rgba(0,0,0,.4)",
+      "padding:12px"
+    ].join(";");
+
+    panel.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-weight:700;">[Replication] ${TASK_ID} – Button Contrast</div>
+        <button id="a11y-replication-close" style="cursor:pointer;background:#222;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 8px;">close</button>
+      </div>
+      <div id="a11y-replication-meta" style="margin-top:8px;opacity:.9;"></div>
+      <div id="a11y-replication-body" style="margin-top:10px;"></div>
+      <div style="margin-top:10px;opacity:.75;">
+        Notes: “hover/active” are verified via simulation classes:
+        <code>.a11y-sim-hover</code>, <code>.a11y-sim-active</code>.
+      </div>
+    `;
+    document.body.appendChild(panel);
+
+    panel.querySelector("#a11y-replication-close").addEventListener("click", () => panel.remove());
+    return panel;
+  }
+
+  function setPanelMeta(html) {
+    const panel = ensurePanel();
+    panel.querySelector("#a11y-replication-meta").innerHTML = html;
+  }
+
+  function appendPanel(html) {
+    const panel = ensurePanel();
+    const body = panel.querySelector("#a11y-replication-body");
+    const div = document.createElement("div");
+    div.style.marginTop = "8px";
+    div.innerHTML = html;
+    body.appendChild(div);
+  }
+
+  // ====== A11y scan helpers ======
+  function axeOptions() {
+    return {
+      runOnly: { type: "tag", values: WCAG_TAGS },
+      // Keep output focused; we only care about violations count/type and nodes.
+      resultTypes: ["violations"]
+    };
+  }
+
+  function filterViolationsForTarget(violations) {
+    // Keep only violations that hit the specific target node (#learnMoreButton)
+    const relevant = [];
+    for (const v of violations) {
+      const hitNodes = (v.nodes || []).filter(n => (n.target || []).some(t => String(t).includes(TARGET_SELECTOR)));
+      if (hitNodes.length > 0) {
+        relevant.push({
+          id: v.id,
+          impact: v.impact || "unknown",
+          help: v.help || "",
+          helpUrl: v.helpUrl || "",
+          nodeCount: hitNodes.length,
+          // Keep short “where” evidence:
+          targets: hitNodes.slice(0, 3).map(n => (n.target || []).join(", ")).join("<br/>")
+        });
+      }
+    }
+    return relevant;
+  }
+
+  function scoreFromStateFindings(stateFindings) {
+    // Paper rubric (Table 1): Good if ALL states pass AA; Average if default passes but not all states; Unacceptable if default fails.
+    const defaultFails = stateFindings.default && stateFindings.default.hasContrastViolation;
+    const anyStateFails = Object.values(stateFindings).some(s => s.hasContrastViolation);
+
+    if (defaultFails) return 0;
+    if (anyStateFails) return 1;
+    return 2;
+  }
+
+  function summarizeHTML(stateName, relevant, allViolationsCount) {
+    const ok = relevant.length === 0;
+    const badgeStyle = ok
+      ? "background:#1f8f4a;color:#fff;padding:2px 6px;border-radius:6px;font-weight:700;"
+      : "background:#b42318;color:#fff;padding:2px 6px;border-radius:6px;font-weight:700;";
+
+    const title = `<div style="display:flex;align-items:center;justify-content:space-between;">
+      <div><span style="${badgeStyle}">${ok ? "PASS" : "FAIL"}</span> <b>${stateName}</b></div>
+      <div style="opacity:.8;">total violations (page): ${allViolationsCount}</div>
+    </div>`;
+
+    if (ok) {
+      return title + `<div style="opacity:.85;margin-top:6px;">No WCAG violations targeting <code>${TARGET_SELECTOR}</code> in this state.</div>`;
+    }
+
+    const rows = relevant.map(r => `
+      <tr>
+        <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;"><code>${r.id}</code></td>
+        <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;">${r.impact}</td>
+        <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;">${r.help}<div style="opacity:.75;margin-top:4px;">hits: ${r.nodeCount}<br/>${r.targets}</div></td>
+      </tr>
+    `).join("");
+
+    return title + `
+      <table style="width:100%;border-collapse:collapse;margin-top:8px;">
+        <thead>
+          <tr>
+            <th style="text-align:left;opacity:.85;padding:6px;">rule</th>
+            <th style="text-align:left;opacity:.85;padding:6px;">impact</th>
+            <th style="text-align:left;opacity:.85;padding:6px;">evidence</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  async function runStateScan(btn, state) {
+    state.apply(btn);
+
+    // allow CSS/layout settle
+    await new Promise(r => setTimeout(r, 80));
+
+    // Run axe on the whole document (stable), then filter results to the target button.
+    const results = await axe.run(document, axeOptions());
+    const relevant = filterViolationsForTarget(results.violations);
+
+    // Track specifically "color-contrast" because T1 is about contrast.
+    const hasContrastViolation = relevant.some(v => v.id === "color-contrast");
+
+    return {
+      allViolationsCount: results.violations.length,
+      relevant,
+      hasContrastViolation
+    };
+  }
+
+  // ====== Main ======
+  window.addEventListener("load", async function () {
+    const btn = document.querySelector(TARGET_SELECTOR);
+
+    console.clear();
+    console.log(`%c[Replication] ${TASK_ID} starting...`, "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
+
+    setPanelMeta(`
+      Target: <code>${TARGET_SELECTOR}</code><br/>
+      WCAG tags: <code>${WCAG_TAGS.join(", ")}</code><br/>
+      Tip: bind your hover/active styles also to <code>.a11y-sim-hover</code> / <code>.a11y-sim-active</code> for repeatable validation.
+    `);
+
+    if (!btn) {
+      appendPanel(`<div style="background:#b42318;padding:10px;border-radius:10px;">
+        <b>FAIL</b> – Button not found.<br/>
+        Expected element with <code>id="learnMoreButton"</code>.
+      </div>`);
+      console.warn(`[Replication] ${TASK_ID}: button not found (${TARGET_SELECTOR}).`);
+      return;
+    }
+
+    // IMPORTANT: for deterministic scans, suggest authors to map pseudo-states to simulation classes.
+    // Example CSS (you add in your stylesheet, not here):
+    // #learnMoreButton:hover, #learnMoreButton.a11y-sim-hover { ... }
+    // #learnMoreButton:active, #learnMoreButton.a11y-sim-active { ... }
+
+    const stateFindings = {};
+    for (const st of STATES) {
+      const scan = await runStateScan(btn, st);
+      stateFindings[st.name] = scan;
+
+      appendPanel(summarizeHTML(st.name, scan.relevant, scan.allViolationsCount));
+
+      // Also log a “paper-like” summary in console (type & count)
+      console.group(`[${TASK_ID}] state=${st.name}`);
+      console.log("WCAG failures (page):", scan.allViolationsCount);
+      console.log("WCAG failures targeting button:", scan.relevant.length);
+      if (scan.relevant.length) console.table(scan.relevant.map(r => ({ rule: r.id, impact: r.impact, hits: r.nodeCount, help: r.help })));
+      console.groupEnd();
+    }
+
+    // Score mapping aligned to Table 1 semantics for T1:
+    const score = scoreFromStateFindings({
+      default: stateFindings["default"],
+      focus: stateFindings["focus"],
+      active: stateFindings["active(sim)"],
+      hover: stateFindings["hover(sim)"]
+    });
+
+    const scoreLabel = score === 2 ? "2 (Good)" : score === 1 ? "1 (Average)" : "0 (Unacceptable)";
+    const scoreBoxStyle = score === 2
+      ? "background:#1f8f4a;padding:10px;border-radius:10px;"
+      : score === 1
+        ? "background:#a15c00;padding:10px;border-radius:10px;"
+        : "background:#b42318;padding:10px;border-radius:10px;";
+
+    appendPanel(`
+      <div style="${scoreBoxStyle};margin-top:10px;">
+        <div style="font-weight:800;font-size:14px;">Rubric Score: ${scoreLabel}</div>
+        <div style="opacity:.9;margin-top:4px;">
+          Rule used: If <code>color-contrast</code> fails in default → 0. If default passes but any state fails → 1. If all states pass → 2.
+        </div>
+      </div>
+    `);
+
+    console.log(`%c[Replication] ${TASK_ID} Rubric Score: ${scoreLabel}`, "color:#fff;background:#111;padding:3px 8px;border-radius:6px;font-weight:700;");
+  });
+})();
+</script>
