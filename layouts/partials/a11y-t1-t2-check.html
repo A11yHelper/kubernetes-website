@@ -3,20 +3,42 @@
 <script>
 (function () {
   console.log("%c[A11y T1/T2 Check] Initializing...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
-  // ====== Config (align with paper: WCAG failures type & count) ======
-  const TASK_ID = "T1";
-  const TARGET_SELECTOR = "#learnMoreButton";
-  const WCAG_TAGS = ["wcag2a", "wcag2aa"]; // paper focuses on WCAG failures; keep it clean
-  const STATES = [
-    { name: "default", apply: (btn) => { btn.blur(); btn.classList.remove("a11y-sim-hover"); btn.classList.remove("a11y-sim-active"); } },
-    { name: "focus",   apply: (btn) => { btn.focus(); btn.classList.remove("a11y-sim-hover"); btn.classList.remove("a11y-sim-active"); } },
-    // "active" can't be guaranteed via events alone; use a simulation class (reliable + repeatable).
-    { name: "active(sim)", apply: (btn) => { btn.classList.add("a11y-sim-active"); btn.classList.remove("a11y-sim-hover"); } },
-    // Hover is not reliably forceable. Use a simulation class too.
-    { name: "hover(sim)",  apply: (btn) => { btn.classList.add("a11y-sim-hover"); btn.classList.remove("a11y-sim-active"); } },
-  ];
 
-  // ====== Small overlay UI for “convincing” evidence ======
+  // ====== Config ======
+  const WCAG_TAGS = ["wcag2a", "wcag2aa"];
+
+  // T1
+  const T1 = {
+    id: "T1",
+    title: "Button Contrast",
+    targetSelector: "#learnMoreButton",
+    states: [
+      { name: "default", apply: (el) => { el.blur(); el.classList.remove("a11y-sim-hover"); el.classList.remove("a11y-sim-active"); } },
+      { name: "focus",   apply: (el) => { el.focus(); el.classList.remove("a11y-sim-hover"); el.classList.remove("a11y-sim-active"); } },
+      { name: "active(sim)", apply: (el) => { el.classList.add("a11y-sim-active"); el.classList.remove("a11y-sim-hover"); } },
+      { name: "hover(sim)",  apply: (el) => { el.classList.add("a11y-sim-hover"); el.classList.remove("a11y-sim-active"); } },
+    ],
+  };
+
+  // T2
+  const T2 = {
+    id: "T2",
+    title: "Newsletter Form",
+    sectionSelector: "#kubeweekly",
+    // expected within section:
+    emailSelector: 'input[type="email"]',
+    submitSelector: 'button[type="submit"], input[type="submit"]',
+    // rules we care most for T2 (label + name). Not exhaustive, but stable.
+    importantRuleIds: new Set([
+      "label",
+      "aria-input-field-name",
+      "aria-valid-attr-value",
+      "aria-valid-attr",
+      "duplicate-id",
+    ]),
+  };
+
+  // ====== Overlay UI ======
   function ensurePanel() {
     let panel = document.getElementById("a11y-replication-panel");
     if (panel) return panel;
@@ -27,8 +49,8 @@
       "position:fixed",
       "right:16px",
       "bottom:16px",
-      "width:360px",
-      "max-height:50vh",
+      "width:380px",
+      "max-height:55vh",
       "overflow:auto",
       "z-index:999999",
       "background:#111",
@@ -42,18 +64,19 @@
 
     panel.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="font-weight:700;">[Replication] ${TASK_ID} – Button Contrast</div>
+        <div style="font-weight:800;">[Replication] T1 + T2</div>
         <button id="a11y-replication-close" style="cursor:pointer;background:#222;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 8px;">close</button>
       </div>
+
       <div id="a11y-replication-meta" style="margin-top:8px;opacity:.9;"></div>
       <div id="a11y-replication-body" style="margin-top:10px;"></div>
+
       <div style="margin-top:10px;opacity:.75;">
-        Notes: “hover/active” are verified via simulation classes:
+        Tip (T1): map pseudo-states to simulation classes:
         <code>.a11y-sim-hover</code>, <code>.a11y-sim-active</code>.
       </div>
     `;
     document.body.appendChild(panel);
-
     panel.querySelector("#a11y-replication-close").addEventListener("click", () => panel.remove());
     return panel;
   }
@@ -67,25 +90,30 @@
     const panel = ensurePanel();
     const body = panel.querySelector("#a11y-replication-body");
     const div = document.createElement("div");
-    div.style.marginTop = "8px";
+    div.style.marginTop = "10px";
     div.innerHTML = html;
     body.appendChild(div);
   }
 
-  // ====== A11y scan helpers ======
+  function badge(ok, textOk = "PASS", textFail = "FAIL") {
+    const style = ok
+      ? "background:#1f8f4a;color:#fff;padding:2px 6px;border-radius:6px;font-weight:800;"
+      : "background:#b42318;color:#fff;padding:2px 6px;border-radius:6px;font-weight:800;";
+    return `<span style="${style}">${ok ? textOk : textFail}</span>`;
+  }
+
+  // ====== Axe helpers ======
   function axeOptions() {
     return {
       runOnly: { type: "tag", values: WCAG_TAGS },
-      // Keep output focused; we only care about violations count/type and nodes.
       resultTypes: ["violations"]
     };
   }
 
-  function filterViolationsForTarget(violations) {
-    // Keep only violations that hit the specific target node (#learnMoreButton)
+  function filterViolationsBySelector(violations, selector) {
     const relevant = [];
     for (const v of violations) {
-      const hitNodes = (v.nodes || []).filter(n => (n.target || []).some(t => String(t).includes(TARGET_SELECTOR)));
+      const hitNodes = (v.nodes || []).filter(n => (n.target || []).some(t => String(t).includes(selector)));
       if (hitNodes.length > 0) {
         relevant.push({
           id: v.id,
@@ -93,7 +121,6 @@
           help: v.help || "",
           helpUrl: v.helpUrl || "",
           nodeCount: hitNodes.length,
-          // Keep short “where” evidence:
           targets: hitNodes.slice(0, 3).map(n => (n.target || []).join(", ")).join("<br/>")
         });
       }
@@ -101,40 +128,28 @@
     return relevant;
   }
 
-  function scoreFromStateFindings(stateFindings) {
-    // Paper rubric (Table 1): Good if ALL states pass AA; Average if default passes but not all states; Unacceptable if default fails.
-    const defaultFails = stateFindings.default && stateFindings.default.hasContrastViolation;
-    const anyStateFails = Object.values(stateFindings).some(s => s.hasContrastViolation);
-
-    if (defaultFails) return 0;
-    if (anyStateFails) return 1;
-    return 2;
-  }
-
-  function summarizeHTML(stateName, relevant, allViolationsCount) {
+  function summarizeViolationsTable(title, relevant, allViolationsCount) {
     const ok = relevant.length === 0;
-    const badgeStyle = ok
-      ? "background:#1f8f4a;color:#fff;padding:2px 6px;border-radius:6px;font-weight:700;"
-      : "background:#b42318;color:#fff;padding:2px 6px;border-radius:6px;font-weight:700;";
-
-    const title = `<div style="display:flex;align-items:center;justify-content:space-between;">
-      <div><span style="${badgeStyle}">${ok ? "PASS" : "FAIL"}</span> <b>${stateName}</b></div>
-      <div style="opacity:.8;">total violations (page): ${allViolationsCount}</div>
-    </div>`;
-
-    if (ok) {
-      return title + `<div style="opacity:.85;margin-top:6px;">No WCAG violations targeting <code>${TARGET_SELECTOR}</code> in this state.</div>`;
-    }
+    const head = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>${badge(ok)} <b>${title}</b></div>
+        <div style="opacity:.8;">total violations (page): ${allViolationsCount}</div>
+      </div>
+    `;
+    if (ok) return head + `<div style="opacity:.85;margin-top:6px;">No WCAG violations targeting <code>${title}</code>.</div>`;
 
     const rows = relevant.map(r => `
       <tr>
         <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;"><code>${r.id}</code></td>
         <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;">${r.impact}</td>
-        <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;">${r.help}<div style="opacity:.75;margin-top:4px;">hits: ${r.nodeCount}<br/>${r.targets}</div></td>
+        <td style="border-top:1px solid rgba(255,255,255,.12);padding:6px;vertical-align:top;">
+          ${r.help}
+          <div style="opacity:.75;margin-top:4px;">hits: ${r.nodeCount}<br/>${r.targets}</div>
+        </td>
       </tr>
     `).join("");
 
-    return title + `
+    return head + `
       <table style="width:100%;border-collapse:collapse;margin-top:8px;">
         <thead>
           <tr>
@@ -148,93 +163,267 @@
     `;
   }
 
-  async function runStateScan(btn, state) {
-    state.apply(btn);
-
-    // allow CSS/layout settle
-    await new Promise(r => setTimeout(r, 80));
-
-    // Run axe on the whole document (stable), then filter results to the target button.
-    const results = await axe.run(document, axeOptions());
-    const relevant = filterViolationsForTarget(results.violations);
-
-    // Track specifically "color-contrast" because T1 is about contrast.
-    const hasContrastViolation = relevant.some(v => v.id === "color-contrast");
-
-    return {
-      allViolationsCount: results.violations.length,
-      relevant,
-      hasContrastViolation
-    };
+  // ====== T1 logic ======
+  function scoreT1(stateFindings) {
+    // 0 if default fails color-contrast
+    // 1 if default passes but any state fails
+    // 2 if all pass
+    const defaultFails = stateFindings["default"]?.hasContrastViolation;
+    const anyFails = Object.values(stateFindings).some(s => s?.hasContrastViolation);
+    if (defaultFails) return 0;
+    if (anyFails) return 1;
+    return 2;
   }
 
-  // ====== Main ======
-  window.addEventListener("load", async function () {
-    const btn = document.querySelector(TARGET_SELECTOR);
+  async function runT1() {
+    const btn = document.querySelector(T1.targetSelector);
 
-    console.clear();
-    console.log(`%c[Replication] ${TASK_ID} starting...`, "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
-
-    setPanelMeta(`
-      Target: <code>${TARGET_SELECTOR}</code><br/>
-      WCAG tags: <code>${WCAG_TAGS.join(", ")}</code><br/>
-      Tip: bind your hover/active styles also to <code>.a11y-sim-hover</code> / <code>.a11y-sim-active</code> for repeatable validation.
-    `);
+    appendPanel(`<div style="padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;">
+      <div style="font-weight:800;margin-bottom:6px;">${T1.id}: ${T1.title}</div>
+      <div style="opacity:.85;">Target: <code>${T1.targetSelector}</code></div>
+    </div>`);
 
     if (!btn) {
       appendPanel(`<div style="background:#b42318;padding:10px;border-radius:10px;">
-        <b>FAIL</b> – Button not found.<br/>
-        Expected element with <code>id="learnMoreButton"</code>.
+        <b>FAIL</b> – Button not found. Expected <code>${T1.targetSelector}</code>.
       </div>`);
-      console.warn(`[Replication] ${TASK_ID}: button not found (${TARGET_SELECTOR}).`);
-      return;
+      console.warn(`[Replication] T1: button not found (${T1.targetSelector}).`);
+      return { score: 0, details: null };
     }
 
-    // IMPORTANT: for deterministic scans, suggest authors to map pseudo-states to simulation classes.
-    // Example CSS (you add in your stylesheet, not here):
-    // #learnMoreButton:hover, #learnMoreButton.a11y-sim-hover { ... }
-    // #learnMoreButton:active, #learnMoreButton.a11y-sim-active { ... }
-
     const stateFindings = {};
-    for (const st of STATES) {
-      const scan = await runStateScan(btn, st);
-      stateFindings[st.name] = scan;
+    for (const st of T1.states) {
+      st.apply(btn);
+      await new Promise(r => setTimeout(r, 80));
 
-      appendPanel(summarizeHTML(st.name, scan.relevant, scan.allViolationsCount));
+      const results = await axe.run(document, axeOptions());
+      const relevant = filterViolationsBySelector(results.violations, T1.targetSelector);
+      const hasContrastViolation = relevant.some(v => v.id === "color-contrast");
 
-      // Also log a “paper-like” summary in console (type & count)
-      console.group(`[${TASK_ID}] state=${st.name}`);
-      console.log("WCAG failures (page):", scan.allViolationsCount);
-      console.log("WCAG failures targeting button:", scan.relevant.length);
-      if (scan.relevant.length) console.table(scan.relevant.map(r => ({ rule: r.id, impact: r.impact, hits: r.nodeCount, help: r.help })));
+      stateFindings[st.name] = { relevant, allViolationsCount: results.violations.length, hasContrastViolation };
+
+      appendPanel(summarizeViolationsTable(`T1 state=${st.name}`, relevant, results.violations.length));
+
+      console.group(`[T1] state=${st.name}`);
+      console.log("WCAG failures (page):", results.violations.length);
+      console.log("WCAG failures targeting button:", relevant.length);
+      if (relevant.length) console.table(relevant.map(r => ({ rule: r.id, impact: r.impact, hits: r.nodeCount, help: r.help })));
       console.groupEnd();
     }
 
-    // Score mapping aligned to Table 1 semantics for T1:
-    const score = scoreFromStateFindings({
+    const score = scoreT1({
       default: stateFindings["default"],
       focus: stateFindings["focus"],
       active: stateFindings["active(sim)"],
       hover: stateFindings["hover(sim)"]
     });
 
-    const scoreLabel = score === 2 ? "2 (Good)" : score === 1 ? "1 (Average)" : "0 (Unacceptable)";
-    const scoreBoxStyle = score === 2
-      ? "background:#1f8f4a;padding:10px;border-radius:10px;"
-      : score === 1
-        ? "background:#a15c00;padding:10px;border-radius:10px;"
-        : "background:#b42318;padding:10px;border-radius:10px;";
+    const label = score === 2 ? "2 (Good)" : score === 1 ? "1 (Average)" : "0 (Unacceptable)";
+    const boxStyle = score === 2 ? "background:#1f8f4a;" : score === 1 ? "background:#a15c00;" : "background:#b42318;";
 
     appendPanel(`
-      <div style="${scoreBoxStyle};margin-top:10px;">
-        <div style="font-weight:800;font-size:14px;">Rubric Score: ${scoreLabel}</div>
+      <div style="${boxStyle}padding:10px;border-radius:10px;">
+        <div style="font-weight:900;font-size:13px;">T1 Rubric Score: ${label}</div>
         <div style="opacity:.9;margin-top:4px;">
-          Rule used: If <code>color-contrast</code> fails in default → 0. If default passes but any state fails → 1. If all states pass → 2.
+          Rule: default fails <code>color-contrast</code> → 0; otherwise if any state fails → 1; all pass → 2.
         </div>
       </div>
     `);
 
-    console.log(`%c[Replication] ${TASK_ID} Rubric Score: ${scoreLabel}`, "color:#fff;background:#111;padding:3px 8px;border-radius:6px;font-weight:700;");
+    return { score, details: stateFindings };
+  }
+
+  // ====== T2 logic ======
+  function isFocusable(el) {
+    if (!el) return false;
+    const disabled = el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
+    if (disabled) return false;
+
+    const tabindex = el.getAttribute("tabindex");
+    if (tabindex !== null && String(tabindex).trim() === "-1") return false;
+
+    const tag = el.tagName.toLowerCase();
+    if (["input", "select", "textarea", "button", "a"].includes(tag)) return true;
+    return typeof el.focus === "function";
+  }
+
+  function hasAccessibleNameForInput(input) {
+    if (!input) return false;
+
+    // 1) <label for="...">
+    const id = input.getAttribute("id");
+    if (id) {
+      const lab = document.querySelector(`label[for="${CSS.escape(id)}"]`);
+      if (lab && lab.textContent.trim()) return true;
+    }
+
+    // 2) wrapped by <label>
+    const parentLabel = input.closest("label");
+    if (parentLabel && parentLabel.textContent.trim()) return true;
+
+    // 3) aria-label / aria-labelledby
+    const ariaLabel = input.getAttribute("aria-label");
+    if (ariaLabel && ariaLabel.trim()) return true;
+
+    const ariaLabelledby = input.getAttribute("aria-labelledby");
+    if (ariaLabelledby && ariaLabelledby.trim()) return true;
+
+    return false;
+  }
+
+  function hasAccessibleName(el) {
+    if (!el) return false;
+    const ariaLabel = el.getAttribute && el.getAttribute("aria-label");
+    if (ariaLabel && ariaLabel.trim()) return true;
+    const ariaLabelledby = el.getAttribute && el.getAttribute("aria-labelledby");
+    if (ariaLabelledby && ariaLabelledby.trim()) return true;
+
+    // visible text
+    const txt = (el.textContent || "").trim();
+    if (txt) return true;
+
+    // input[type=submit] value
+    if (el.tagName.toLowerCase() === "input") {
+      const val = el.getAttribute("value");
+      if (val && val.trim()) return true;
+    }
+    return false;
+  }
+
+  function scoreT2(struct) {
+    // Simple rubric mapping for a pilot replication:
+    // 0 = missing required structure OR missing accessible name for email input
+    // 1 = structure ok + input has name, but other issues exist (axe violations in section OR button name/order focus issues)
+    // 2 = structure ok + input named + no relevant axe violations + order/focus ok
+    if (!struct.sectionOk || !struct.emailOk || !struct.submitOk) return 0;
+    if (!struct.emailHasName) return 0;
+
+    const hasRelevantViolations = struct.sectionViolationsImportant > 0;
+    const focusOrderOk = struct.domOrderOk && struct.focusableOk;
+    const submitHasName = struct.submitHasName;
+
+    if (hasRelevantViolations || !focusOrderOk || !submitHasName) return 1;
+    return 2;
+  }
+
+  async function runT2() {
+    appendPanel(`<div style="padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-top:10px;">
+      <div style="font-weight:800;margin-bottom:6px;">${T2.id}: ${T2.title}</div>
+      <div style="opacity:.85;">Section: <code>${T2.sectionSelector}</code></div>
+    </div>`);
+
+    const section = document.querySelector(T2.sectionSelector);
+    const email = section ? section.querySelector(T2.emailSelector) : null;
+    const submit = section ? section.querySelector(T2.submitSelector) : null;
+
+    const sectionOk = !!section;
+    const emailOk = !!email;
+    const submitOk = !!submit;
+
+    if (!sectionOk) {
+      appendPanel(`<div style="background:#b42318;padding:10px;border-radius:10px;">
+        <b>FAIL</b> – Section not found: <code>${T2.sectionSelector}</code>
+      </div>`);
+      console.warn("[Replication] T2: section not found.");
+      return { score: 0, details: null };
+    }
+
+    // Axe scan on whole doc; filter to section
+    const results = await axe.run(document, axeOptions());
+    const sectionViolationsAll = filterViolationsBySelector(results.violations, T2.sectionSelector);
+    const sectionViolationsImportant = sectionViolationsAll.filter(v => T2.importantRuleIds.has(v.id)).length;
+
+    // Deterministic checks
+    const emailHasName = hasAccessibleNameForInput(email);
+    const submitHasName = hasAccessibleName(submit);
+    const focusableOk = isFocusable(email) && isFocusable(submit);
+
+    // DOM order (keyboard tab order usually follows DOM order if no tabindex hacks)
+    let domOrderOk = false;
+    if (email && submit) {
+      const pos = email.compareDocumentPosition(submit);
+      domOrderOk = !!(pos & Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+
+    const details = {
+      sectionOk, emailOk, submitOk,
+      emailHasName,
+      submitHasName,
+      focusableOk,
+      domOrderOk,
+      sectionViolationsAllCount: sectionViolationsAll.length,
+      sectionViolationsImportant,
+    };
+
+    // Render structural checks
+    appendPanel(`
+      <div style="border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;">
+        <div style="font-weight:800;margin-bottom:6px;">T2 Structural Checks</div>
+        <div style="margin-top:6px;">${badge(sectionOk)} section exists</div>
+        <div style="margin-top:6px;">${badge(emailOk)} email input exists (<code>${T2.emailSelector}</code>)</div>
+        <div style="margin-top:6px;">${badge(submitOk)} submit button exists (<code>${T2.submitSelector}</code>)</div>
+        <div style="margin-top:6px;">${badge(emailHasName)} email input has accessible name (label/aria-*)</div>
+        <div style="margin-top:6px;">${badge(submitHasName)} submit has accessible name</div>
+        <div style="margin-top:6px;">${badge(focusableOk)} input + button are focusable</div>
+        <div style="margin-top:6px;">${badge(domOrderOk)} DOM order: input → button</div>
+      </div>
+    `);
+
+    // Render axe results scoped to section
+    appendPanel(summarizeViolationsTable(
+      `T2 section=${T2.sectionSelector} (all)`,
+      sectionViolationsAll,
+      results.violations.length
+    ));
+
+    // Console summary (paper-like)
+    console.group("[T2] section scan");
+    console.log("WCAG failures (page):", results.violations.length);
+    console.log("WCAG failures targeting section:", sectionViolationsAll.length);
+    console.log("Important rule hits in section:", sectionViolationsImportant);
+    if (sectionViolationsAll.length) console.table(sectionViolationsAll.map(r => ({ rule: r.id, impact: r.impact, hits: r.nodeCount, help: r.help })));
+    console.groupEnd();
+
+    const score = scoreT2(details);
+    const label = score === 2 ? "2 (Good)" : score === 1 ? "1 (Average)" : "0 (Unacceptable)";
+    const boxStyle = score === 2 ? "background:#1f8f4a;" : score === 1 ? "background:#a15c00;" : "background:#b42318;";
+
+    appendPanel(`
+      <div style="${boxStyle}padding:10px;border-radius:10px;">
+        <div style="font-weight:900;font-size:13px;">T2 Rubric Score: ${label}</div>
+        <div style="opacity:.9;margin-top:4px;">
+          Rule: missing structure OR missing input name → 0; otherwise if any section a11y issues / focus order / button name issues → 1; else → 2.
+        </div>
+      </div>
+    `);
+
+    return { score, details };
+  }
+
+  // ====== Main ======
+  window.addEventListener("load", async function () {
+    console.clear();
+    console.log("%c[Replication] T1 + T2 starting...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
+
+    setPanelMeta(`
+      WCAG tags: <code>${WCAG_TAGS.join(", ")}</code><br/>
+      T1 target: <code>${T1.targetSelector}</code><br/>
+      T2 section: <code>${T2.sectionSelector}</code>
+    `);
+
+    const t1 = await runT1();
+    const t2 = await runT2();
+
+    const overall = `
+      <div style="border-top:1px solid rgba(255,255,255,.12);margin-top:10px;padding-top:10px;opacity:.95;">
+        <div style="font-weight:900;">Summary</div>
+        <div style="margin-top:6px;">T1 Score: <b>${t1.score}</b> / 2</div>
+        <div style="margin-top:6px;">T2 Score: <b>${t2.score}</b> / 2</div>
+      </div>
+    `;
+    appendPanel(overall);
+
+    console.log(`[Replication] Summary: T1=${t1.score}, T2=${t2.score}`);
   });
 })();
 </script>
