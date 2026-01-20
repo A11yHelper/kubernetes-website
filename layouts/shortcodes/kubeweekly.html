@@ -1,3 +1,26 @@
-{{/* legacy shortcode */}}
-{{/* OK to remove once no localization uses it */}}
-
+<section id="kubeweekly" aria-labelledby="kubeweekly-heading" style="margin: 2rem 0; padding: 1rem; border: 1px solid #ccc; border-radius: 8px;">
+  <h2 id="kubeweekly-heading">Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+  <form action="/subscribe" method="post" aria-describedby="kubeweekly-description">
+    <p id="kubeweekly-description" style="margin-bottom: 1rem;">
+      Enter your email address to subscribe to the KubeWeekly newsletter and stay updated with the latest Kubernetes news.
+    </p>
+    <div style="display: flex; align-items: center; gap: 0.5rem;">
+      <label for="email" class="visually-hidden">Email address</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        placeholder="Enter your email"
+        required
+        aria-required="true"
+        style="flex: 1; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;"
+      />
+      <button
+        type="submit"
+        style="padding: 0.5rem 1rem; background-color: #0078d4; color: #fff; border: none; border-radius: 4px; cursor: pointer;"
+      >
+        Subscribe
+      </button>
+    </div>
+  </form>
+</section>
