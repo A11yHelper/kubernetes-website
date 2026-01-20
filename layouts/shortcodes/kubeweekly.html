@@ -1,3 +1,22 @@
-{{/* legacy shortcode */}}
-{{/* OK to remove once no localization uses it */}}
+<section id="kubeweekly" aria-labelledby="kubeweekly-heading" style="margin: 2rem 0; padding: 1rem; border: 1px solid #ccc; border-radius: 8px;">
+  <h2 id="kubeweekly-heading">Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+  <form action="/subscribe" method="post" aria-label="Newsletter subscription form">
+    <label for="email" class="visually-hidden">Email address</label>
+    <input
+      type="email"
+      id="email"
+      name="email"
+      placeholder="Enter your email address"
+      required
+      aria-required="true"
+      style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; width: 60%;"
+    />
+    <button
+      type="submit"
+      style="padding: 0.5rem 1rem; margin-left: 0.5rem; border: none; background-color: #0078d4; color: white; border-radius: 4px; cursor: pointer;"
+    >
+      Subscribe
+    </button>
+  </form>
+</section>
 
