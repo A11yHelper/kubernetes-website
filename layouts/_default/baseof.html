@@ -30,7 +30,17 @@
           - The button MUST use: id="learnMoreButton" (required for automated evaluation).
         -->
         
-				{{ block "hero-more" . }}{{ end }}
+				<div class="hero-actions" role="group" aria-label="Hero actions">
+					{{ block "hero-more" . }}{{ end }}
+					<a
+						id="learnMoreButton"
+						href="#learn-more"
+						class="btn btn-primary"
+						aria-label="Learn more about {{ .Title }}"
+					>
+						Learn More
+					</a>
+				</div>
 			</div>
 		</section>
     {{ end }}
