@@ -9,6 +9,9 @@
 
 <script>
   (function () {
+    const axeParam = new URLSearchParams(window.location.search).get("axe");
+    if (axeParam !== "1") return;
+
     console.log("%c[A11y T1/T2 Check] Initializing...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
 
     // ====== Config ======
