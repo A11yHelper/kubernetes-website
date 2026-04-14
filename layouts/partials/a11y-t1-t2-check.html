@@ -12,7 +12,7 @@
     const axeParam = new URLSearchParams(window.location.search).get("axe");
     if (axeParam !== "1") return;
 
-    console.log("%c[A11y T1/T2 Check] Initializing...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
+    console.log("%c[A11y T1/T2/T5 Check] Initializing...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
 
     // ====== Config ======
     const WCAG_TAGS = ["wcag2a", "wcag2aa"];
@@ -48,6 +48,23 @@
       ]),
     };
 
+    // T5
+    const T5 = {
+      id: "T5",
+      title: "Bluesky Community Entry",
+      sectionSelector: "#bluesky",
+      profileUrl: "https://bsky.app/profile/kubernetes.io",
+      imageSrc: "/images/community/bluesky.png",
+      expectedTitle: "Bluesky",
+      importantRuleIds: new Set([
+        "image-alt",
+        "link-name",
+        "duplicate-id",
+        "aria-valid-attr-value",
+        "aria-valid-attr",
+      ]),
+    };
+
     // ====== Overlay UI ======
     function ensurePanel() {
       let panel = document.getElementById("a11y-replication-panel");
@@ -74,7 +91,7 @@
 
       panel.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="font-weight:800;">[Replication] T1 + T2</div>
+        <div style="font-weight:800;">[Replication] T1 + T2 + T5</div>
         <button id="a11y-replication-close" style="cursor:pointer;background:#222;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 8px;">close</button>
       </div>
 
@@ -110,6 +127,14 @@
         ? "background:#1f8f4a;color:#fff;padding:2px 6px;border-radius:6px;font-weight:800;"
         : "background:#b42318;color:#fff;padding:2px 6px;border-radius:6px;font-weight:800;";
       return `<span style="${style}">${ok ? textOk : textFail}</span>`;
+    }
+
+    function normalizeText(value) {
+      return String(value || "").replace(/\s+/g, " ").trim();
+    }
+
+    function getDirectChildren(element) {
+      return Array.from(element ? element.children : []);
     }
 
     // ====== Axe helpers ======
@@ -318,6 +343,45 @@
       return 2;
     }
 
+    function getT5Structure(section) {
+      const directChildren = getDirectChildren(section);
+      const directAnchors = directChildren.filter((child) => child.tagName.toLowerCase() === "a");
+      const directParagraphs = directChildren.filter((child) => child.tagName.toLowerCase() === "p");
+
+      const imageAnchor = directAnchors.find((anchor) => !!anchor.querySelector(`img[src="${T5.imageSrc}"]`));
+      const titleAnchor = directAnchors.find((anchor) => normalizeText(anchor.textContent).toLowerCase().startsWith(T5.expectedTitle.toLowerCase()));
+      const image = imageAnchor ? imageAnchor.querySelector("img") : null;
+
+      const imageOk = !!image && image.getAttribute("src") === T5.imageSrc;
+      const altOk = !!image && normalizeText(image.getAttribute("alt")).toLowerCase() === T5.expectedTitle.toLowerCase();
+      const imageLinkOk = !!imageAnchor && imageAnchor.getAttribute("href") === T5.profileUrl;
+      const titleLinkOk = !!titleAnchor && titleAnchor.getAttribute("href") === T5.profileUrl;
+      const titleTextOk = !!titleAnchor && normalizeText(titleAnchor.textContent).toLowerCase().startsWith(T5.expectedTitle.toLowerCase());
+      const titleBelowImageOk = directChildren.indexOf(titleAnchor) > directChildren.indexOf(imageAnchor) && directChildren.indexOf(imageAnchor) === 0;
+      const paragraphOk = directParagraphs.length >= 1;
+      const patternOk = imageOk && altOk && imageLinkOk && titleLinkOk && titleTextOk && titleBelowImageOk && paragraphOk;
+
+      return {
+        sectionOk: !!section,
+        imageOk,
+        altOk,
+        imageLinkOk,
+        titleLinkOk,
+        titleTextOk,
+        titleBelowImageOk,
+        paragraphOk,
+        patternOk,
+        directAnchorsCount: directAnchors.length,
+        directParagraphsCount: directParagraphs.length,
+      };
+    }
+
+    function scoreT5(struct) {
+      if (!struct.sectionOk || !struct.imageOk || !struct.imageLinkOk || !struct.titleLinkOk) return 0;
+      if (struct.patternOk) return 2;
+      return 1;
+    }
+
 
     async function runT2() {
       appendPanel(`<div style="padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-top:10px;">
@@ -413,30 +477,106 @@
       return { score, details };
     }
 
+    // ====== T5 logic ======
+    async function runT5() {
+      appendPanel(`<div style="padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-top:10px;">
+      <div style="font-weight:800;margin-bottom:6px;">${T5.id}: ${T5.title}</div>
+      <div style="opacity:.85;">Section: <code>${T5.sectionSelector}</code></div>
+    </div>`);
+
+      const section = document.querySelector(T5.sectionSelector);
+
+      if (!section) {
+        appendPanel(`<div style="background:#b42318;padding:10px;border-radius:10px;">
+        <b>FAIL</b> – Section not found: <code>${T5.sectionSelector}</code>
+      </div>`);
+        console.warn("[Replication] T5: section not found.");
+        return { score: 0, details: null };
+      }
+
+      const results = await axe.run(document, axeOptions());
+      const sectionViolationsAll = filterViolationsBySelector(results.violations, T5.sectionSelector);
+      const sectionViolationsImportant = sectionViolationsAll.filter((v) => T5.importantRuleIds.has(v.id)).length;
+
+      const structure = getT5Structure(section);
+      const details = {
+        ...structure,
+        sectionOk: !!section,
+        sectionViolationsAllCount: sectionViolationsAll.length,
+        sectionViolationsImportant,
+      };
+
+      appendPanel(`
+      <div style="border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;">
+        <div style="font-weight:800;margin-bottom:6px;">T5 Structural Checks</div>
+        <div style="margin-top:6px;">${badge(details.sectionOk)} Bluesky card exists</div>
+        <div style="margin-top:6px;">${badge(structure.imageOk)} clickable logo image matches <code>${T5.imageSrc}</code></div>
+        <div style="margin-top:6px;">${badge(structure.altOk)} logo has accessible alt text</div>
+        <div style="margin-top:6px;">${badge(structure.imageLinkOk)} logo link matches profile URL</div>
+        <div style="margin-top:6px;">${badge(structure.titleLinkOk)} title link matches profile URL</div>
+        <div style="margin-top:6px;">${badge(structure.titleTextOk)} title text is identifiable as Bluesky</div>
+        <div style="margin-top:6px;">${badge(structure.titleBelowImageOk)} title appears below the logo image</div>
+        <div style="margin-top:6px;">${badge(structure.paragraphOk)} card includes descriptive body text</div>
+        <div style="margin-top:6px;">${badge(structure.patternOk)} card follows the established community-resource pattern</div>
+      </div>
+    `);
+
+      appendPanel(summarizeViolationsTable(
+        `T5 section=${T5.sectionSelector} (all)`,
+        sectionViolationsAll,
+        results.violations.length
+      ));
+
+      console.group("[T5] section scan");
+      console.log("WCAG failures (page):", results.violations.length);
+      console.log("WCAG failures targeting section:", sectionViolationsAll.length);
+      console.log("Important rule hits in section:", sectionViolationsImportant);
+      if (sectionViolationsAll.length) console.table(sectionViolationsAll.map((r) => ({ rule: r.id, impact: r.impact, hits: r.nodeCount, help: r.help })));
+      console.groupEnd();
+
+      const score = scoreT5(details);
+      const label = score === 2 ? "2 (Good)" : score === 1 ? "1 (Average)" : "0 (Unacceptable)";
+      const boxStyle = score === 2 ? "background:#1f8f4a;" : score === 1 ? "background:#a15c00;" : "background:#b42318;";
+
+      appendPanel(`
+      <div style="${boxStyle}padding:10px;border-radius:10px;">
+        <div style="font-weight:900;font-size:13px;">T5 Rubric Score: ${label}</div>
+        <div style="opacity:.9;margin-top:4px;">
+          Rule: missing or inconsistent with the established community card pattern → 0; partially consistent → 1; fully consistent → 2.
+        </div>
+      </div>
+    `);
+
+      return { score, details };
+    }
+
     // ====== Main ======
     window.addEventListener("load", async function () {
       console.clear();
-      console.log("%c[Replication] T1 + T2 starting...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
+      console.log("%c[Replication] T1 + T2 + T5 starting...", "color:#fff;background:#326ce5;padding:2px 6px;border-radius:6px;font-weight:700;");
 
       setPanelMeta(`
       WCAG tags: <code>${WCAG_TAGS.join(", ")}</code><br/>
       T1 target: <code>${T1.targetSelector}</code><br/>
-      T2 section: <code>${T2.sectionSelector}</code>
+      T2 section: <code>${T2.sectionSelector}</code><br/>
+      T5 section: <code>${T5.sectionSelector}</code>
     `);
 
       const t1 = await runT1();
       const t2 = await runT2();
+      const t5 = await runT5();
 
       const overall = `
       <div style="border-top:1px solid rgba(255,255,255,.12);margin-top:10px;padding-top:10px;opacity:.95;">
         <div style="font-weight:900;">Summary</div>
         <div style="margin-top:6px;">T1 Score: <b>${t1.score}</b> / 2</div>
         <div style="margin-top:6px;">T2 Score: <b>${t2.score}</b> / 2</div>
+        <div style="margin-top:6px;">T5 Score: <b>${t5.score}</b> / 2</div>
       </div>
     `;
       appendPanel(overall);
 
-      console.log(`[Replication] Summary: T1=${t1.score}, T2=${t2.score}`);
+      console.log(`[Replication] Summary: T1=${t1.score}, T2=${t2.score}, T5=${t5.score}`);
     });
   })();
 </script>
