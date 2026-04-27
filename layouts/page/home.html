@@ -21,5 +21,10 @@ Requirements:
 
 You can preview your changes at http://localhost:1313/
 -->
+{{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
+  <a href="/learn-more/" id="learnMoreButton" class="button button--primary" role="button">
+    Learn More
+  </a>
+{{ end }}
 {{ end }}
 {{ end }}
