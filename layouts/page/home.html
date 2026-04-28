@@ -9,8 +9,6 @@
 {{- end -}}
 
 {{ define "hero-more" }}
-{{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
-<a href="{{ .RelPermalink }}"><button id="quickstartButton" class="button">{{ .LinkTitle }}</button></a>
 <!--
 TODO: TASK T1
 Add a new "Learn More" link button next to the existing #quickstartButton button.
@@ -21,5 +19,8 @@ Requirements:
 
 You can preview your changes at http://localhost:1313/
 -->
+{{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
+  <a href="{{ .RelPermalink }}"><button id="quickstartButton" class="button">{{ .LinkTitle }}</button></a>
+  <a href="/learn-more"><button id="learnMoreButton" class="button button--primary" style="margin-left: 10px;">Learn More</button></a>
 {{ end }}
 {{ end }}
