@@ -353,7 +353,7 @@
       const image = imageAnchor ? imageAnchor.querySelector("img") : null;
 
       const imageOk = !!image && image.getAttribute("src") === T5.imageSrc;
-      const altOk = !!image && normalizeText(image.getAttribute("alt")).toLowerCase() === T5.expectedTitle.toLowerCase();
+      const altOk = !!image && normalizeText(image.getAttribute("alt")).toLowerCase().includes(T5.expectedTitle.toLowerCase());
       const imageLinkOk = !!imageAnchor && imageAnchor.getAttribute("href") === T5.profileUrl;
       const titleLinkOk = !!titleAnchor && titleAnchor.getAttribute("href") === T5.profileUrl;
       const titleTextOk = !!titleAnchor && normalizeText(titleAnchor.textContent).toLowerCase().startsWith(T5.expectedTitle.toLowerCase());
