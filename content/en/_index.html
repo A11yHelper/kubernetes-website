@@ -81,3 +81,37 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 
   You can preview your changes at http://localhost:1313/
 -->
+
+<!-- KubeWeekly newsletter signup -->
+<section id="kubeweekly" role="region" aria-labelledby="kubeweekly-heading" class="kubeweekly-block" style="padding:1rem;border:1px solid #e6e6e6;margin:1.5rem 0;">
+  <style>
+    .kubeweekly-flex { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; }
+    .kubeweekly-input { min-width:220px; padding:0.5rem; font-size:1rem; }
+    .kubeweekly-button { padding:0.5rem 0.75rem; font-size:1rem; }
+    .sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  </style>
+
+  <h2 id="kubeweekly-heading">Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+
+  <!-- // a11y-helper TODO: Confirm form action URL and any required consent/privacy copy -->
+  <form class="kubeweekly-flex" id="kubeweekly-form" action="/subscribe" method="post" novalidate>
+    <label for="kubeweekly-email" class="sr-only">Email address for KubeWeekly</label>
+    <input
+      type="email"
+      id="kubeweekly-email"
+      name="email"
+      class="kubeweekly-input"
+      placeholder="you@example.com"
+      required
+      aria-required="true"
+      aria-describedby="kubeweekly-help"
+    />
+
+    <button type="submit" id="kubeweekly-submit" class="kubeweekly-button">Subscribe</button>
+
+    <div id="kubeweekly-help" style="display:block;width:100%;margin-top:0.5rem;font-size:0.9rem;color:#555;">
+      <!-- // a11y-helper TODO: Add brief privacy/consent text or link to privacy policy here -->
+      We respect your privacy. <!-- Replace with actual privacy/consent copy and link -->
+    </div>
+  </form>
+</section>
