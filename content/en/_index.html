@@ -53,6 +53,33 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 {{< blocks/section id="upcoming-events" >}}
 <h2>Attend upcoming KubeCon + CloudNativeCon events</h2>
   <!-- TODO: change this to a shortcode that auto-updates from a schedule -->
+   <section id="kubeweekly" aria-labelledby="kubeweekly-heading">
+  <h2 id="kubeweekly-heading">Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+  <form action="/subscribe" method="post" aria-label="KubeWeekly Newsletter Subscription">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+      <label for="email" class="visually-hidden">Email address</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        placeholder="Enter your email address"
+        required
+        aria-required="true"
+        aria-describedby="email-description"
+        style="flex: 1; min-width: 250px; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"
+      />
+      <button
+        type="submit"
+        style="padding: 10px 20px; background-color: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer;"
+      >
+        Subscribe
+      </button>
+    </div>
+    <p id="email-description" style="font-size: 0.9em; color: #666;">
+      We’ll send you the latest updates from KubeWeekly. You can unsubscribe at any time.
+    </p>
+  </form>
+</section>
   <div>
     <a href="https://events.linuxfoundation.org/kubecon-cloudnativecon-europe-2026/" class="desktopKCButton"><strong>Europe</strong> (Amsterdam, Mar 23-26, 2026)</a>
   </div>
