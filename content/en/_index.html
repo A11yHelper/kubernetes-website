@@ -81,3 +81,29 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 
   You can preview your changes at http://localhost:1313/
 -->
+<!-- KubeWeekly newsletter subscription section -->
+<section id="kubeweekly" class="kubeweekly-section" aria-labelledby="kubeweekly-heading">
+  <h2 id="kubeweekly-heading">
+    Interested in receiving the latest KubeWeekly newsletter? Sign up below.
+  </h2>
+  <form class="kubeweekly-form" method="post" action="#">
+    <!-- a11y-helper TODO: Set correct form action or integrate with newsletter backend -->
+    <div class="kubeweekly-form-row" style="display: flex; gap: 0.5em; align-items: flex-end;">
+      <div>
+        <label for="kubeweekly-email" class="visually-hidden">Email address</label>
+        <input
+          type="email"
+          id="kubeweekly-email"
+          name="email"
+          placeholder="you@example.com"
+          required
+          autocomplete="email"
+          aria-label="Email address"
+        />
+      </div>
+      <button type="submit" id="kubeweekly-subscribe">
+        Subscribe
+      </button>
+    </div>
+  </form>
+</section>
