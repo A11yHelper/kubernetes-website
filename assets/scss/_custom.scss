@@ -242,6 +242,47 @@ footer {
       max-width: calc(min(60rem,90vw)); // avoid spreading too wide
 
       nav {
+
+  /* KubeWeekly subscription section */
+  #kubeweekly {
+    background: #f7f9fc;
+    padding: 2rem 1rem;
+    margin: 2rem 0;
+    border-radius: 6px;
+    text-align: center;
+
+    h2 {
+      margin-bottom: 1rem;
+      font-weight: 600;
+      color: $black;
+    }
+
+    .kubeweekly-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      max-width: 680px;
+      margin: 0 auto;
+      flex-wrap: nowrap; /* keep input and button on same line */
+    }
+
+    input[type="email"] {
+      flex: 1 1 auto;
+      min-width: 0; /* allow shrinking on narrow viewports */
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.12);
+      font-size: 1rem;
+    }
+
+    /* Ensure the existing .button styling applies; add small visual tweak */
+    button.button {
+      flex: 0 0 auto;
+      padding: 0.6rem 1rem;
+    }
+  }
         display: flex;
         flex-direction: row;
         justify-content: space-around;
