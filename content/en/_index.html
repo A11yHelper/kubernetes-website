@@ -81,3 +81,57 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 
   You can preview your changes at http://localhost:1313/
 -->
+<section id="kubeweekly" class="kubeweekly-section" role="region" aria-labelledby="kubeweekly-heading">
+  <style>
+    .kubeweekly-section {
+      background: #f5f7fb;
+      padding: 1.25rem;
+      border-radius: 8px;
+      margin: 2rem 0;
+      border: 1px solid #e3e8ef;
+    }
+    .kubeweekly-form {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      max-width: 640px;
+      margin-top: 0.75rem;
+    }
+    .kubeweekly-input {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    .kubeweekly-button {
+      padding: 0.6rem 0.9rem;
+      background: #0969da;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .visually-hidden {
+      position: absolute !important;
+      height: 1px; width: 1px;
+      overflow: hidden;
+      clip: rect(1px, 1px, 1px, 1px);
+      white-space: nowrap;
+      border: 0; padding: 0; margin: -1px;
+    }
+  </style>
+
+  <h2 id="kubeweekly-heading">Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+
+  <!-- // a11y-helper TODO: Confirm subscription form action/processing endpoint or replace with suitable mailing-list provider -->
+  <form class="kubeweekly-form" action="#" method="post" aria-describedby="kubeweekly-desc">
+    <p id="kubeweekly-desc" class="visually-hidden">Enter your email address and press Subscribe to join KubeWeekly.</p>
+
+    <label for="kubeweekly-email" class="visually-hidden">Email address</label>
+    <input id="kubeweekly-email" class="kubeweekly-input" type="email" name="email" placeholder="you@example.com" required />
+
+    <button id="kubeweekly-subscribe" class="kubeweekly-button" type="submit">Subscribe</button>
+  </form>
+</section>
