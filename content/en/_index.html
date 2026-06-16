@@ -81,3 +81,50 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 
   You can preview your changes at http://localhost:1313/
 -->
+<section id="kubeweekly" aria-labelledby="kubeweekly-heading" style="padding:1.5rem;border:1px solid #e6e6e6;border-radius:6px;margin:1.5rem 0;background:#fff;">
+  <style>
+    /* Accessible visually-hidden utility for this isolated block */
+    .kubeweekly-sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0 0 0 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+    .kubeweekly-form-row { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; }
+    .kubeweekly-email { min-width:220px; flex:1 1 auto; padding:0.5rem; border:1px solid #ccc; border-radius:4px; }
+    .kubeweekly-submit { padding:0.5rem 1rem; border:0; background:#2c7be5; color:#fff; border-radius:4px; cursor:pointer; }
+    .kubeweekly-submit:focus, .kubeweekly-email:focus { outline:3px solid #9bd0ff; outline-offset:2px; }
+  </style>
+
+  <h2 id="kubeweekly-heading">Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+
+  <form action="/subscribe" method="post" class="kubeweekly-form" novalidate aria-labelledby="kubeweekly-heading">
+    <label for="kubeweekly-email" class="kubeweekly-sr-only">Email address for KubeWeekly subscription</label>
+
+    <div class="kubeweekly-form-row">
+      <input
+        id="kubeweekly-email"
+        class="kubeweekly-email"
+        name="email"
+        type="email"
+        inputmode="email"
+        autocomplete="email"
+        required
+        aria-required="true"
+        aria-describedby="kubeweekly-help"
+        placeholder="name@example.com"
+      >
+
+      <button type="submit" class="kubeweekly-submit" aria-label="Subscribe to KubeWeekly">Subscribe</button>
+    </div>
+
+    <p id="kubeweekly-help" style="margin-top:0.5rem;font-size:0.875rem;color:#555;">
+      We'll only use this to send the KubeWeekly newsletter. You can unsubscribe at any time.
+    </p>
+  </form>
+</section>
