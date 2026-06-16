@@ -31,8 +31,17 @@ $announcement-size-adjustment: 8px;
   }
 }
 
-.header-hero #quickstartButton.button {
+.header-hero .hero-actions {
   margin-top: 1em;
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.header-hero #learnMoreButton.button {
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 section {
@@ -128,6 +137,9 @@ section#upcoming-events {
     font-weight: 400;
     font-size: 1.1rem;
   }
+  .kubeweekly-inner {
+    max-width: 900px;
+  }
   > .kubeweekly-inner {
     form p {
       text-align: center;
@@ -137,6 +149,23 @@ section#upcoming-events {
     margin-left: auto;
     margin-right: auto;
     padding-top: 2rem;
+  }
+
+  .kubeweekly-form {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+  }
+
+  .kubeweekly-form input.email {
+    flex: 1 1 320px;
+  }
+
+  h2 {
+    text-align: center;
   }
 
   h5 {
