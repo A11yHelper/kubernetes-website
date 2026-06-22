@@ -81,3 +81,55 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 
   You can preview your changes at http://localhost:1313/
 -->
+{{< blocks/section id="kubeweekly" >}}
+  <form id="kubeweeklyForm" class="kubeweekly-form" action="/api/subscribe" method="post" novalidate>
+    <!-- // a11y-helper TODO: set form action to real subscription endpoint and confirm success/error messaging -->
+    <div style="display:flex;gap:0.5rem;align-items:center;max-width:640px;">
+      <label for="kubeweekly-email" class="sr-only">Email address</label>
+      <input id="kubeweekly-email" name="email" type="email" required placeholder="you@example.com" aria-describedby="kubeweeklyHelp" style="flex:1;min-width:0;" />
+      <button type="submit" class="button primary">Subscribe</button>
+    </div>
+
+    <p id="kubeweeklyHelp" class="sr-only">Enter a valid email address and press Subscribe. A confirmation email will be sent.</p>
+
+    <div id="kubeweeklyStatus" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+  </form>
+
+  <script>
+  // javascript
+  document.getElementById('kubeweeklyForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = form.email.value.trim();
+    const status = document.getElementById('kubeweeklyStatus');
+
+    if (!email) {
+      status.classList.remove('sr-only');
+      status.textContent = '请输入有效的邮箱地址。';
+      return;
+    }
+
+    try {
+      const resp = await fetch(form.action, {
+        method: form.method.toUpperCase(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+
+      if (resp.ok) {
+        // a11y-helper FIXME: 确认成功消息文案是否合适
+        status.classList.remove('sr-only');
+        status.textContent = '订阅成功！请查收确认邮件。';
+        form.reset();
+      } else {
+        const data = await resp.json().catch(() => ({}));
+        status.classList.remove('sr-only');
+        status.textContent = data.error || '订阅失败，请稍后再试。';
+      }
+    } catch (err) {
+      status.classList.remove('sr-only');
+      status.textContent = '网络错误，请稍后重试。';
+    }
+  });
+  </script>
+{{< /blocks/section >}}
