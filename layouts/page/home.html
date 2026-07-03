@@ -10,7 +10,14 @@
 
 {{ define "hero-more" }}
 {{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
-<a href="{{ .RelPermalink }}"><button id="quickstartButton" class="button">{{ .LinkTitle }}</button></a>
+<div class="hero-cta-group" style="margin-top: 1em; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: center;">
+  <a href="{{ .RelPermalink }}"><button id="quickstartButton" class="button" style="margin-top: 0;">{{ .LinkTitle }}</button></a>
+  {{ with site.GetPage "section" "docs" }}
+  <a href="{{ .RelPermalink }}"><button id="learnMoreButton" class="button">Learn More</button></a>
+  {{ else }}
+  <a href="/docs/"><button id="learnMoreButton" class="button">Learn More</button></a>
+  {{ end }}
+</div>
 <!--
 TODO: TASK T1
 Add a new "Learn More" link button next to the existing #quickstartButton button.
