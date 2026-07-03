@@ -22,4 +22,7 @@ Requirements:
 You can preview your changes at http://localhost:1313/
 -->
 {{ end }}
+{{ with site.GetPage "section" "docs" }}
+<a id="learnMoreButton" class="button" href="{{ .RelPermalink }}">Learn More</a>
+{{ end }}
 {{ end }}
