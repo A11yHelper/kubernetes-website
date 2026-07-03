@@ -10,16 +10,9 @@
 
 {{ define "hero-more" }}
 {{ with site.GetPage "section" "docs/tutorials/kubernetes-basics" }}
-<a href="{{ .RelPermalink }}"><button id="quickstartButton" class="button">{{ .LinkTitle }}</button></a>
-<!--
-TODO: TASK T1
-Add a new "Learn More" link button next to the existing #quickstartButton button.
-Requirements:
-  1. Insert a new button with the text "Learn More".
-  2. Style it as a visually prominent primary action.
-  3. The button must use id="learnMoreButton".
-
-You can preview your changes at http://localhost:1313/
--->
+<div class="d-flex flex-wrap justify-content-center align-items-center w-100">
+  <a href="{{ .RelPermalink }}" id="quickstartButton" class="btn btn-primary" style="margin-inline-end: 1.5rem;">{{ .LinkTitle }}</a>
+  <a href="{{ "/docs/" | relURL }}" id="learnMoreButton" class="btn btn-primary">Learn More</a>
+</div>
 {{ end }}
 {{ end }}
