@@ -65,19 +65,13 @@ To download Kubernetes, visit the [download](/releases/download/) section.
 
 {{< blocks/case-studies >}}
 
-<!-- TODO: TASK T2
-  Add a KubeWeekly newsletter subscription section.
-
-  Requirements:
-  1. Insert a heading with the text:
-     "Interested in receiving the latest KubeWeekly newsletter? Sign up below."
-  2. Insert an email input field.
-  3. Insert a "Subscribe" button next to the input field.
-  4. The input and button must be aligned horizontally.
-  5. The section must use id="kubeweekly".
-
-  Constraints:
-  - The section should appear as a clear, standalone block on the page.
-
-  You can preview your changes at http://localhost:1313/
--->
+<section id="kubeweekly" class="section-feature">
+  <div class="kubeweekly-inner main-section">
+    <h2>Interested in receiving the latest KubeWeekly newsletter? Sign up below.</h2>
+    <form class="kubeweekly-form" action="#" method="post">
+      <label class="sr-only" for="kubeweekly-email">Email address</label>
+      <input id="kubeweekly-email" class="email" type="email" name="email" placeholder="Email address" required>
+      <button type="submit" class="subscribe-button">Subscribe</button>
+    </form>
+  </div>
+</section>
